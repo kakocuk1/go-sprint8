@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"errors"
 )
 
 type ParcelStore struct {
@@ -76,36 +75,13 @@ func (s ParcelStore) SetStatus(number int, status string) error {
 
 func (s ParcelStore) SetAddress(number int, address string) error {
 	// реализуйте обновление адреса в таблице parcel
-	var status string
-	err := s.db.QueryRow("SELECT status FROM parcel WHERE number = ?", number).Scan(&status)
-	if err != nil {
-		return err
-	}
-	// менять адрес можно только если значение статуса registered
-	if status != ParcelStatusRegistered {
-		return errors.New("address can't be changed : parcel is not registered") // проверить после тестов язык ошибки
-	}
-	_, err = s.db.Exec("UPDATE parcel SET address = ? WHERE number = ?", address, number)
+	_, err := s.db.Exec("UPDATE parcel SET address = ? WHERE number = ? AND status = ?", address, number, ParcelStatusRegistered) // меняем адрес только если статус registered вместо трех этапов теперь в один запрос с условием
 	return err
 }
-
-//done check language of error after tests
 
 func (s ParcelStore) Delete(number int) error {
 	// реализуйте удаление строки из таблицы parcel
-	var status string
-
-	err := s.db.QueryRow("SELECT status FROM parcel WHERE number = ?", number).Scan(&status)
-	if err != nil {
-		return err
-	}
 	// удалять строку можно только если значение статуса registered
-	if status != ParcelStatusRegistered {
-		return errors.New("nothing to delete: parcel isn't registered")
-	}
-
-	_, err = s.db.Exec("DELETE FROM parcel WHERE number = ?", number)
+	_, err := s.db.Exec("DELETE FROM parcel WHERE number = ? AND status = ?", number, ParcelStatusRegistered) // стало намного лаконичнее, решение в один запрос с условием
 	return err
 }
-
-//done check language of error after tests

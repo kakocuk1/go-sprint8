@@ -51,17 +51,13 @@ func TestAddGetDelete(t *testing.T) {
 	// проверьте, что значения всех полей в полученном объекте совпадают со значениями полей в переменной parcel
 	storedParcel, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, parcel.Number, storedParcel.Number)
-	require.Equal(t, parcel.Client, storedParcel.Client)
-	require.Equal(t, parcel.Status, storedParcel.Status)
-	require.Equal(t, parcel.Address, storedParcel.Address)
-	require.Equal(t, parcel.CreatedAt, storedParcel.CreatedAt)
-
+	require.Equal(t, parcel, storedParcel) // если бы я раньше знал, что не надо перебирать все поля. Спасибо! Разобрался!
 	// delete
 	// удалите добавленную посылку, убедитесь в отсутствии ошибки
 	// проверьте, что посылку больше нельзя получить из БД
 	err = store.Delete(id)
 	require.NoError(t, err)
+
 	_, err = store.Get(id)
 	require.Error(t, err)
 }
@@ -91,7 +87,10 @@ func TestSetAddress(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что адрес обновился
 	storedParcel, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, newAddress, storedParcel.Address)
+
+	parcel.Number = id
+	parcel.Address = newAddress
+	require.Equal(t, parcel, storedParcel) // сравниваем структуры целиком, а не по полям.
 }
 
 // TestSetStatus проверяет обновление статуса
@@ -117,7 +116,10 @@ func TestSetStatus(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что статус обновился
 	storedParcel, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, ParcelStatusSent, storedParcel.Status)
+
+	parcel.Number = id
+	parcel.Status = ParcelStatusSent
+	require.Equal(t, parcel, storedParcel) // сравниваем структуры целиком, а не по полям.
 }
 
 // TestGetByClient проверяет получение посылок по идентификатору клиента
@@ -165,10 +167,6 @@ func TestGetByClient(t *testing.T) {
 		expectedParcel, ok := parcelMap[parcel.Number] // в parcelMap лежат добавленные посылки, ключ - идентификатор посылки, значение - сама посылка
 		require.True(t, ok)                            // убедитесь, что все посылки из storedParcels есть в parcelMap
 		// убедитесь, что значения полей полученных посылок заполнены верно
-		require.Equal(t, expectedParcel.Number, parcel.Number)
-		require.Equal(t, expectedParcel.Client, parcel.Client)
-		require.Equal(t, expectedParcel.Status, parcel.Status)
-		require.Equal(t, expectedParcel.Address, parcel.Address)
-		require.Equal(t, expectedParcel.CreatedAt, parcel.CreatedAt)
+		require.Equal(t, expectedParcel, parcel) // заменил как в TestAddGetDelete на сравнение структур целиком, а не по полям.
 	}
 }
